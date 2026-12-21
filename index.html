@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Новогодний квест</title>
+<style>
+  :root{
+    --red-bright:#ff1e42;
+    --red-mid:#e60026;
+    --red-deep:#8f0018;
+    --red-shine:#ff9ebb;
+    --red-soft:#ffd6e0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;font-family:'Segoe UI',-apple-system,Roboto,sans-serif;
+    background:radial-gradient(ellipse at top,#33000f 0%,#140006 55%,#050002 100%);
+    color:#fff;overflow:hidden;user-select:none;touch-action:manipulation}
+
+  /* Фоновое свечение */
+  body::before{
+    content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 25%,rgba(255,30,66,.22),transparent 55%),
+               radial-gradient(circle at 80% 80%,rgba(255,70,110,.12),transparent 50%);
+    animation:breathe 6s ease-in-out infinite alternate;
+  }
+  @keyframes breathe{
+    from{opacity:.65;transform:scale(1)}
+    to{opacity:1;transform:scale(1.06)}
+  }
+
+  #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:1}
+
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;z-index:2;opacity:0;visibility:hidden;
+    transition:opacity .45s ease,visibility .45s;
+    padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+  .screen.active{opacity:1;visibility:visible}
+  .screen > *{transform:translateY(16px) scale(.96);opacity:0;
+    transition:transform .5s cubic-bezier(.2,.9,.3,1.2),opacity .45s}
+  .screen.active > *{transform:none;opacity:1}
+  .screen.active > *:nth-child(1){transition-delay:.05s}
+  .screen.active > *:nth-child(2){transition-delay:.12s}
+  .screen.active > *:nth-child(3){transition-delay:.19s}
+  .screen.active > *:nth-child(4){transition-delay:.26s}
+  .screen.active > *:nth-child(5){transition-delay:.33s}
+
+  /* Блестящий красный текст */
+  h1,h2{
+    background:linear-gradient(110deg,#9e001b 0%,#ff1744 30%,#ffb3c6 50%,#ff1744 70%,#9e001b 100%);
+    background-size:220% auto;
+    -webkit-background-clip:text;background-clip:text;
+    color:transparent;-webkit-text-fill-color:transparent;
+    animation:shine 3.6s linear infinite;
+    filter:drop-shadow(0 0 10px rgba(255,23,68,.75)) drop-shadow(0 0 24px rgba(255,0,51,.35));
+    font-weight:800;
+  }
+  h1{font-size:27px;margin-bottom:14px;line-height:1.25}
+  h2{font-size:23px;margin-bottom:12px}
+  @keyframes shine{to{background-position:220% center}}
+
+  p{font-size:17px;line-height:1.55;margin-bottom:20px;max-width:340px;color:#ffe9ee}
+
+  button{
+    position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#ff2a4b 0%,#c4001d 48%,#ff6b8b 100%);
+    background-size:200% auto;
+    border:1px solid rgba(255,190,205,.55);
+    color:#fff;font-size:17px;font-weight:800;
+    padding:15px 36px;border-radius:50px;cursor:pointer;
+    box-shadow:0 6px 22px rgba(255,20,60,.5),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .15s,box-shadow .25s,background-position .4s;
+    font-family:inherit;letter-spacing:.2px;
+    animation:btnPulse 2.4s ease-in-out infinite;
+  }
+  button::after{
+    content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+    transform:skewX(-20deg);animation:sweep 3.2s ease-in-out infinite;
+  }
+  @keyframes sweep{0%,60%{left:-120%}100%{left:160%}}
+  @keyframes btnPulse{
+    0%,100%{box-shadow:0 6px 22px rgba(255,20,60,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+    50%{box-shadow:0 8px 32px rgba(255,40,80,.85),inset 0 1px 0 rgba(255,255,255,.5)}
+  }
+  button:active{transform:scale(.95)}
+  button:disabled{opacity:.55;animation:none}
+
+  input{
+    font-size:18px;padding:13px 22px;border-radius:50px;
+    border:2px solid rgba(255,60,95,.65);
+    background:rgba(255,20,50,.12);color:#fff;text-align:center;outline:none;
+    font-family:inherit;margin-bottom:10px;width:255px;
+    box-shadow:0 0 18px rgba(255,20,60,.3),inset 0 0 12px rgba(255,20,60,.15);
+    transition:border-color .2s,box-shadow .2s;
+  }
+  input::placeholder{color:#ffb3c2}
+  input:focus{border-color:#ff4d70;box-shadow:0 0 26px rgba(255,40,80,.65)}
+
+  .emoji{font-size:64px;margin-bottom:14px;filter:drop-shadow(0 0 16px rgba(255,30,66,.65));
+    animation:floatEmoji 2.8s ease-in-out infinite}
+  @keyframes floatEmoji{
+    0%,100%{transform:translateY(0) scale(1)}
+    50%{transform:translateY(-8px) scale(1.06)}
+  }
+  .msg{font-size:15px;min-height:22px;margin-bottom:12px;font-weight:600}
+  .shake{animation:shake .4s}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-9px)}
+    40%{transform:translateX(9px)}
+    60%{transform:translateX(-6px)}
+    80%{transform:translateX(6px)}
+  }
+
+  .game-area{position:relative;width:100%;max-width:360px;height:clamp(270px,46vh,390px);
+    border-radius:22px;background:rgba(255,20,50,.06);
+    border:1px solid rgba(255,90,120,.35);
+    box-shadow:inset 0 0 40px rgba(255,10,45,.18),0 0 28px rgba(255,10,45,.2);
+    overflow:hidden;margin-bottom:16px}
+  .flake{position:absolute;font-size:38px;line-height:1;cursor:pointer;user-select:none;
+    touch-action:manipulation;will-change:top}
+  .flake.heart{font-size:36px;filter:drop-shadow(0 0 10px rgba(255,30,66,.9))}
+  .hud{display:flex;gap:24px;font-size:17px;margin-bottom:12px}
+  .hud span{color:#ff5c7c;font-weight:800;text-shadow:0 0 10px rgba(255,30,66,.7)}
+  .pop{
+    position:absolute;pointer-events:none;font-weight:800;font-size:18px;color:#ff9ebb;
+    text-shadow:0 0 10px #ff1e42;animation:popUp .65s ease-out forwards;z-index:5;
+  }
+  @keyframes popUp{
+    from{transform:translate(-50%,-50%) scale(.6);opacity:1}
+    to{transform:translate(-50%,-95%) scale(1.25);opacity:0}
+  }
+  .ring{
+    position:absolute;pointer-events:none;width:14px;height:14px;border-radius:50%;
+    border:3px solid #ff5c7c;box-shadow:0 0 14px #ff1e42;
+    transform:translate(-50%,-50%);animation:ringBurst .45s ease-out forwards;
+  }
+  @keyframes ringBurst{
+    from{width:14px;height:14px;opacity:1}
+    to{width:78px;height:78px;opacity:0;margin-left:-32px;margin-top:-32px}
+  }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+
+<!-- Интро -->
+<div class="screen active" id="s-intro">
+  <div class="emoji">🎄</div>
+  <h1>С наступающим Новым годом, Моя Любимая Кошечка!</h1>
+  <p>Для тебя есть маленькое приключение. Готова?</p>
+  <button onclick="go('s-hint1')">Начать ✨</button>
+</div>
+
+<!-- Подсказка 1 -->
+<div class="screen" id="s-hint1">
+  <div class="emoji">🔍</div>
+  <h2>Подсказка №1</h2>
+  <p id="hint1-text"></p>
+  <button onclick="go('s-riddle')">Нашла! ➡️</button>
+</div>
+
+<!-- Загадка -->
+<div class="screen" id="s-riddle">
+  <div class="emoji">🧩</div>
+  <h2>Загадка</h2>
+  <p id="riddle-text"></p>
+  <input id="riddle-input" placeholder="Твой ответ..." autocomplete="off">
+  <div class="msg" id="riddle-msg"></div>
+  <button onclick="checkRiddle()">Проверить</button>
+</div>
+
+<!-- Мини-игра -->
+<div class="screen" id="s-game">
+  <h2>Собери снежинки ❄️</h2>
+  <div class="hud">
+    <div>Поймано: <span id="score">0</span>/<span id="target">10</span></div>
+    <div>Время: <span id="time">20</span>с</div>
+  </div>
+  <div class="game-area" id="game-area"></div>
+  <button id="game-btn">Играть</button>
+</div>
+
+<!-- Подсказка 2 -->
+<div class="screen" id="s-hint2">
+  <div class="emoji">🎁</div>
+  <h2>Подсказка №2</h2>
+  <p id="hint2-text"></p>
+  <button onclick="go('s-final')">Нашла! ➡️</button>
+</div>
+
+<!-- Финал -->
+<div class="screen" id="s-final">
+  <div class="emoji" id="final-heart">❤️</div>
+  <h1>Ты справилась!</h1>
+  <p id="final-text"></p>
+  <button onclick="celebrate()">Ура! 🎉</button>
+</div>
+
+<script>
+/* ================== МЕНЯЙ ЗДЕСЬ ================== */
+const CONFIG = {
+  hint1: "Кажется, твой первый подарок связан со звёздами) Может он так же высоко? ",
+  riddle: {
+    text: "Не огонь, а жжётся, не пчела, а кусается. Что это?",
+    answers: ["мороз", "холод"],
+    success: "Верно! ❄️",
+    fail: "Не совсем... попробуй ещё 😉"
+  },
+  hint2: "Второй подарок спрятан рядом с символом Нового Года!",
+  final: "С наступающим Новым годом, Любимая! Я тебя очень люблю ❤️"
+};
+/* ================================================= */
+
+const GAME_TARGET = 10, GAME_TIME = 20;
+
+/* ---------- Звуки (Web Audio, без файлов) ---------- */
+let audioCtx = null;
+function initAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
+  }
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function beep(freq, dur=0.12, type='sine', vol=0.18, slideTo=null, delay=0){
+  if(!audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  click(){ beep(520,.09,'triangle',.16); },
+  catch(){ beep(880,.08,'sine',.18,1200); },
+  heart(){ beep(660,.08,'sine',.18); beep(990,.12,'sine',.18,1320,.08); },
+  success(){ beep(523,.12,'sine',.2); beep(659,.12,'sine',.2,null,.11); beep(784,.22,'sine',.22,null,.22); },
+  fail(){ beep(190,.18,'sawtooth',.12,120); },
+  win(){ [523,659,784,1047].forEach((f,i)=>beep(f,.22,'triangle',.2,null,i*.11)); }
+};
+function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+/* ---------- Переходы между экранами ---------- */
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='s-hint1') document.getElementById('hint1-text').textContent = CONFIG.hint1;
+  if(id==='s-riddle') document.getElementById('riddle-text').textContent = CONFIG.riddle.text;
+  if(id==='s-hint2') document.getElementById('hint2-text').textContent = CONFIG.hint2;
+  if(id==='s-final') document.getElementById('final-text').textContent = CONFIG.final;
+  SFX.click();
+  burstAt(innerWidth/2, innerHeight/2, 14, ['✨','❤️','❄️']);
+}
+
+/* ---------- Загадка ---------- */
+function checkRiddle(){
+  const input = document.getElementById('riddle-input');
+  const val = input.value.trim().toLowerCase();
+  const msg = document.getElementById('riddle-msg');
+  const ok = CONFIG.riddle.answers.some(a => val === a || val.includes(a));
+  if(ok){
+    msg.textContent = CONFIG.riddle.success;
+    msg.style.color = '#ff9ebb';
+    SFX.success(); vibrate(40);
+    burstAt(innerWidth/2, innerHeight/2, 26, ['❤️','✨','❄️','💖']);
+    setTimeout(()=>go('s-game'), 900);
+  } else {
+    msg.textContent = CONFIG.riddle.fail;
+    msg.style.color = '#ff4d6d';
+    SFX.fail(); vibrate(90);
+    input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+  }
+}
+document.getElementById('riddle-input').addEventListener('keydown', e=>{
+  if(e.key === 'Enter') checkRiddle();
+});
+
+/* ---------- Мини-игра ---------- */
+let game = { running:false, score:0, timeLeft:GAME_TIME, timer:null, spawner:null };
+document.getElementById('target').textContent = GAME_TARGET;
+
+function startGame(){
+  if(game.running) return;
+  initAudio();
+  game.running = true;
+  game.score = 0;
+  game.timeLeft = GAME_TIME;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('time').textContent = GAME_TIME;
+  document.getElementById('game-area').innerHTML = '';
+  const btn = document.getElementById('game-btn');
+  btn.disabled = true;
+  btn.textContent = 'Лови!';
+  btn.onclick = startGame;
+  SFX.click();
+
+  game.timer = setInterval(()=>{
+    game.timeLeft--;
+    document.getElementById('time').textContent = game.timeLeft;
+    if(game.timeLeft <= 0) endGame();
+  }, 1000);
+
+  game.spawner = setInterval(spawnFlake, 500);
+  spawnFlake();
+}
+
+function spawnFlake(){
+  if(!game.running) return;
+  const area = document.getElementById('game-area');
+  const f = document.createElement('div');
+  const isHeart = Math.random() < 0.22;
+  f.className = 'flake' + (isHeart ? ' heart' : '');
+  f.textContent = isHeart ? '❤️' : '❄️';
+  const x = Math.random() * Math.max(10, area.clientWidth - 44);
+  const dur = 1.3 + Math.random() * 1.6;
+  f.style.left = x + 'px';
+  f.style.top = '-44px';
+  area.appendChild(f);
+  void f.offsetHeight;
+  f.style.transition = `top ${dur}s linear`;
+  f.style.top = area.clientHeight + 'px';
+
+  const catchHandler = (ev)=>{
+    ev.stopPropagation();
+    if(!game.running || f.dataset.caught) return;
+    f.dataset.caught = '1';
+    const pts = isHeart ? 2 : 1;
+    game.score += pts;
+    document.getElementById('score').textContent = game.score;
+    const rect = area.getBoundingClientRect();
+    const cx = (ev.clientX || rect.left + x + 20) - rect.left;
+    const cy = (ev.clientY || rect.top + 60) - rect.top;
+    popText(area, cx, cy, '+' + pts);
+    ringAt(area, cx, cy);
+    if(isHeart){ SFX.heart(); vibrate(25); burstAt(ev.clientX || rect.left+x, ev.clientY || rect.top+60, 6, ['❤️','✨']); }
+    else { SFX.catch(); vibrate(12); }
+    f.remove();
+    if(game.score >= GAME_TARGET) endGame();
+  };
+  f.addEventListener('pointerdown', catchHandler);
+  setTimeout(()=>f.remove(), dur*1000 + 500);
+}
+
+function popText(area, x, y, text){
+  const p = document.createElement('div');
+  p.className = 'pop'; p.textContent = text;
+  p.style.left = x + 'px'; p.style.top = y + 'px';
+  area.appendChild(p);
+  setTimeout(()=>p.remove(), 700);
+}
+function ringAt(area, x, y){
+  const r = document.createElement('div');
+  r.className = 'ring';
+  r.style.left = x + 'px'; r.style.top = y + 'px';
+  area.appendChild(r);
+  setTimeout(()=>r.remove(), 500);
+}
+
+function endGame(){
+  if(!game.running) return;
+  game.running = false;
+  clearInterval(game.timer);
+  clearInterval(game.spawner);
+  const btn = document.getElementById('game-btn');
+  btn.disabled = false;
+  const area = document.getElementById('game-area');
+  if(game.score >= GAME_TARGET){
+    SFX.win(); vibrate([30,50,60]);
+    btn.textContent = 'Дальше ➡️';
+    btn.onclick = () => { SFX.click(); go('s-hint2'); };
+    area.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;filter:drop-shadow(0 0 18px #ff1e42)">🎉</div>';
+    burstAt(innerWidth/2, innerHeight/2, 24, ['❤️','✨','❄️','🎉']);
+  } else {
+    SFX.fail(); vibrate(80);
+    btn.textContent = 'Ещё раз';
+    btn.onclick = () => { btn.onclick = null; startGame(); };
+    area.innerHTML = '';
+  }
+}
+document.getElementById('game-btn').onclick = startGame;
+
+/* ---------- Снег + алые искры + падающие звёзды ---------- */
+const snowCv = document.getElementById('snow');
+const sctx = snowCv.getContext('2d');
+const fxCv = document.getElementById('fx');
+const fctx = fxCv.getContext('2d');
+
+let snow = [], embers = [], stars = [], burstParticles = [], shooting = null, nextShooting = 2500;
+
+function resize(){
+  snowCv.width = fxCv.width = innerWidth;
+  snowCv.height = fxCv.height = innerHeight;
+}
+addEventListener('resize', resize); resize();
+
+for(let i=0;i<65;i++) snow.push({
+  x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+  r: Math.random()*2.5+1, s: Math.random()*1.4+0.5, d: Math.random()-0.5
+});
+for(let i=0;i<35;i++) embers.push({
+  x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+  r: Math.random()*3+1.5, s: Math.random()*0.8+0.25,
+  sway: Math.random()*Math.PI*2, hue: Math.random() < .3 ? 340 : 352
+});
+
+function burstAt(x, y, count=12, icons=['✨','❤️','❄️']){
+  for(let i=0;i<count;i++){
+    const a = Math.random()*Math.PI*2;
+    const sp = 60 + Math.random()*170;
+    burstParticles.push({
+      x, y,
+      vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40,
+      life: 1, decay: 0.018 + Math.random()*0.018,
+      icon: icons[Math.floor(Math.random()*icons.length)],
+      size: 14 + Math.random()*14,
+      rot: Math.random()*Math.PI*2,
+      vr: (Math.random()-.5)*8
+    });
+  }
+}
+document.addEventListener('pointerdown', (e)=>{
+  initAudio();
+  if(e.target && e.target.closest('button, input, .flake')) return;
+  burstAt(e.clientX, e.clientY, 8, ['✨','❄️','❤️']);
+}, {passive:true});
+
+let lastT = performance.now();
+function loop(now){
+  const dt = Math.min(50, now - lastT) / 1000;
+  lastT = now;
+
+  // Снег
+  sctx.clearRect(0,0,snowCv.width,snowCv.height);
+  sctx.fillStyle = 'rgba(255,235,240,.75)';
+  for(const f of snow){
+    sctx.beginPath(); sctx.arc(f.x,f.y,f.r,0,Math.PI*2); sctx.fill();
+    f.y += f.s * 60 * dt + 0.4; f.x += f.d * 40 * dt;
+    if(f.y > snowCv.height + 5){ f.y = -5; f.x = Math.random()*snowCv.width; }
+  }
+
+  // Искры/боке и частицы взрыва
+  fctx.clearRect(0,0,fxCv.width,fxCv.height);
+
+  for(const e of embers){
+    e.sway += dt * 1.2;
+    e.y -= e.s * 45 * dt;
+    e.x += Math.sin(e.sway) * 14 * dt;
+    if(e.y < -20){ e.y = fxCv.height + 20; e.x = Math.random()*fxCv.width; }
+    const g = fctx.createRadialGradient(e.x,e.y,0,e.x,e.y,e.r*4);
+    g.addColorStop(0, `hsla(${e.hue},100%,65%,.55)`);
+    g.addColorStop(1, `hsla(${e.hue},100%,50%,0)`);
+    fctx.fillStyle = g;
+    fctx.beginPath(); fctx.arc(e.x,e.y,e.r*4,0,Math.PI*2); fctx.fill();
+  }
+
+  // Падающая звезда
+  nextShooting -= dt * 1000;
+  if(!shooting && nextShooting <= 0){
+    shooting = {
+      x: Math.random()*fxCv.width*0.8,
+      y: Math.random()*fxCv.height*0.35,
+      vx: 360 + Math.random()*160,
+      vy: 180 + Math.random()*90,
+      life: 1
+    };
+    nextShooting = 4500 + Math.random()*4500;
+  }
+  if(shooting){
+    shooting.x += shooting.vx * dt;
+    shooting.y += shooting.vy * dt;
+    shooting.life -= dt * 1.4;
+    const grad = fctx.createLinearGradient(shooting.x,shooting.y,shooting.x-70,shooting.y-35);
+    grad.addColorStop(0,'rgba(255,200,215,.95)');
+    grad.addColorStop(1,'rgba(255,30,66,0)');
+    fctx.strokeStyle = grad; fctx.lineWidth = 2.2;
+    fctx.beginPath();
+    fctx.moveTo(shooting.x, shooting.y);
+    fctx.lineTo(shooting.x-70, shooting.y-35);
+    fctx.stroke();
+    if(shooting.life <= 0 || shooting.x > fxCv.width+80 || shooting.y > fxCv.height+80) shooting = null;
+  }
+
+  // Взрывные частицы
+  for(let i=burstParticles.length-1;i>=0;i--){
+    const p = burstParticles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += 260 * dt;
+    p.vx *= 0.985;
+    p.rot += p.vr * dt;
+    p.life -= p.decay;
+    if(p.life <= 0){ burstParticles.splice(i,1); continue; }
+    fctx.save();
+    fctx.globalAlpha = Math.max(0, p.life);
+    fctx.translate(p.x, p.y);
+    fctx.rotate(p.rot);
+    fctx.font = `${p.size}px serif`;
+    fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+    fctx.fillText(p.icon, 0, 0);
+    fctx.restore();
+  }
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- Финальный салют ---------- */
+let fireworkTimer = null;
+function celebrate(){
+  SFX.win(); vibrate([40,60,40,60]);
+  const heart = document.getElementById('final-heart');
+  if(heart){
+    heart.style.transition = 'transform .35s cubic-bezier(.2,1.6,.4,1)';
+    heart.style.transform = 'scale(1.45)';
+    setTimeout(()=>heart.style.transform='scale(1)', 380);
+  }
+  // Несколько волн салюта
+  const colors = ['❤️','💖','✨','🎁','❄️','⭐','🎉','💝'];
+  for(let wave=0; wave<4; wave++){
+    setTimeout(()=>{
+      burstAt(
+        innerWidth * (0.2 + Math.random()*0.6),
+        innerHeight * (0.2 + Math.random()*0.45),
+        28, colors
+      );
+      if(wave < 3) beep(600 + wave*140, .16, 'triangle', .16, 900 + wave*140);
+    }, wave * 320);
+  }
+
+  // Дополнительные падающие сердечки/звёзды поверх всего
+  for(let i=0;i<36;i++){
+    const c = document.createElement('div');
+    c.textContent = colors[Math.floor(Math.random()*colors.length)];
+    c.style.cssText = `position:fixed;font-size:${20+Math.random()*16}px;z-index:10;pointer-events:none;
+      left:${Math.random()*100}%;top:-40px;
+      transition:transform ${2.4+Math.random()*1.8}s linear,opacity 2.8s;
+      filter:drop-shadow(0 0 10px rgba(255,30,66,.8))`;
+    document.body.appendChild(c);
+    requestAnimationFrame(()=>{
+      c.style.transform = `translateY(${innerHeight+100}px) rotate(${Math.random()*720-360}deg)`;
+      c.style.opacity = '0';
+    });
+    setTimeout(()=>c.remove(), 4500);
+  }
+}
+</script>
+</body>
+</html>
