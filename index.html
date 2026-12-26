@@ -268,6 +268,7 @@
 <script>
 /* ================== МЕНЯЙ ЗДЕСЬ ================== */
 const CONFIG = {
+const CONFIG = {
   hints: [
     "Кажется, твой первый подарок связан со звёздами) Может он так же высоко?",
     "Второй подарок спрятан рядом с символом Нового Года!",
@@ -293,7 +294,7 @@ const CONFIG = {
 };
 /* ================================================= */
 
-const GAME_TARGET = 20, GAME_TIME = 20;
+const GAME_TARGET = 10, GAME_TIME = 20;
 const HINT_EMOJIS = ['🔍','🎁','⭐','🎀','💌'];
 const MEM_ICONS = ['🎁','🎄','❄️','🔔','⭐','❤️'];
 const MEM_PAIRS = MEM_ICONS.length;
@@ -456,7 +457,7 @@ function startQuest(){
 function goHint(i){
   hintIndex = i;
   document.getElementById('hint-emoji').textContent = HINT_EMOJIS[i] || '🎁';
-  document.getElementById('hint-title').textContent = 'Подсказка №${i+1}';
+  document.getElementById('hint-title').textContent = `Подсказка №${i+1} (подарок ${i+1})`;
   document.getElementById('hint-text').textContent = CONFIG.hints[i];
   const btn = document.getElementById('hint-btn');
   btn.onclick = () => { SFX.click(); afterHint(i); };
