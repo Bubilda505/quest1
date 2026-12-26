@@ -30,7 +30,6 @@
 
   #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:1}
 
-  /* Кнопка мьюта */
   #muteBtn{
     position:fixed;top:12px;right:12px;z-index:100;
     width:46px;height:46px;border-radius:50%;padding:0;
@@ -268,7 +267,6 @@
 <script>
 /* ================== МЕНЯЙ ЗДЕСЬ ================== */
 const CONFIG = {
-const CONFIG = {
   hints: [
     "Кажется, твой первый подарок связан со звёздами) Может он так же высоко?",
     "Второй подарок спрятан рядом с символом Нового Года!",
@@ -279,13 +277,13 @@ const CONFIG = {
   riddles: [
     {
       text: "В какой день отмечали Новый год при Петре I?",
-      answers: ["01.09", "Люблю"],
+      answers: ["01.09", "люблю"],
       success: "Верно! ❄️",
       fail: "Не совсем... попробуй ещё 😉"
     },
     {
       text: "Сколько надо букетов, чтобы украсить новогоднюю ёлку)",
-      answers: ["15", "Люблю"],
+      answers: ["15", "люблю"],
       success: "Точно!",
       fail: "Почти! Посчитай ещё раз 😊"
     }
@@ -305,14 +303,13 @@ let musicGain = null;
 let musicOn = true;
 let musicLoopTimer = null;
 const MUSIC_VOL = 0.13;
-const BEAT = 0.42; // длительность четверти в секундах
+const BEAT = 0.42;
 
 const NOTE_FREQ = {
   'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,
   'G4':392.00,'A4':440.00,'B4':493.88,'C5':523.25
 };
 
-// Jingle Bells (C major). [нота, длительность в долях] ; null = пауза
 const MELODY = [
   ['E4',1],['E4',1],['E4',2],
   ['E4',1],['E4',1],['E4',2],
@@ -340,19 +337,6 @@ function initAudio(){
     musicGain.gain.value = musicOn ? MUSIC_VOL : 0;
     musicGain.connect(audioCtx.destination);
   }
-}
-
-function playNote(freq, when, dur, vol=0.15, type='triangle'){
-  if(!audioCtx) return;
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = type;
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, when);
-  g.gain.linearRampToValueAtTime(vol, when + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-  o.connect(g).connect(audioCtx.destination);
-  o.start(when); o.stop(when + dur + 0.05);
 }
 
 function playMusicNote(freq, when, dur){
@@ -487,7 +471,7 @@ function checkRiddle(){
   const val = input.value.trim().toLowerCase();
   const msg = document.getElementById('riddle-msg');
   const r = CONFIG.riddles[riddleIndex];
-  const ok = r.answers.some(a => val === a || val.includes(a));
+  const ok = r.answers.some(a => val === a || val.includes(a.toLowerCase()));
   if(ok){
     msg.textContent = r.success;
     msg.style.color = '#ff9ebb';
