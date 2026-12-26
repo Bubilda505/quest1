@@ -17,7 +17,6 @@
     background:radial-gradient(ellipse at top,#33000f 0%,#140006 55%,#050002 100%);
     color:#fff;overflow:hidden;user-select:none;touch-action:manipulation}
 
-  /* Фоновое свечение */
   body::before{
     content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
     background:radial-gradient(circle at 50% 25%,rgba(255,30,66,.22),transparent 55%),
@@ -30,6 +29,20 @@
   }
 
   #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:1}
+
+  /* Кнопка мьюта */
+  #muteBtn{
+    position:fixed;top:12px;right:12px;z-index:100;
+    width:46px;height:46px;border-radius:50%;padding:0;
+    background:rgba(255,30,66,.35);
+    border:1px solid rgba(255,150,175,.6);
+    color:#fff;font-size:20px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    animation:none;box-shadow:0 4px 14px rgba(255,20,60,.4);
+  }
+  #muteBtn::after{display:none}
+  #muteBtn:active{transform:scale(.9)}
 
   .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
     justify-content:center;text-align:center;z-index:2;opacity:0;visibility:hidden;
@@ -45,7 +58,6 @@
   .screen.active > *:nth-child(4){transition-delay:.26s}
   .screen.active > *:nth-child(5){transition-delay:.33s}
 
-  /* Блестящий красный текст */
   h1,h2{
     background:linear-gradient(110deg,#9e001b 0%,#ff1744 30%,#ffb3c6 50%,#ff1744 70%,#9e001b 100%);
     background-size:220% auto;
@@ -140,40 +152,90 @@
     from{width:14px;height:14px;opacity:1}
     to{width:78px;height:78px;opacity:0;margin-left:-32px;margin-top:-32px}
   }
+
+  .mem-area{
+    width:100%;max-width:340px;height:clamp(290px,48vh,400px);
+    border-radius:22px;background:rgba(255,20,50,.06);
+    border:1px solid rgba(255,90,120,.35);
+    box-shadow:inset 0 0 40px rgba(255,10,45,.18),0 0 28px rgba(255,10,45,.2);
+    padding:12px;margin-bottom:16px;
+  }
+  .mem-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);
+    gap:10px;width:100%;height:100%;
+  }
+  .card{perspective:800px;cursor:pointer;touch-action:manipulation}
+  .card-inner{
+    position:relative;width:100%;height:100%;border-radius:14px;
+    transition:transform .42s cubic-bezier(.2,.8,.3,1.1);
+    transform-style:preserve-3d;
+  }
+  .card.flipped .card-inner,.card.matched .card-inner{transform:rotateY(180deg)}
+  .card-front,.card-back{
+    position:absolute;inset:0;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    font-size:34px;user-select:none;
+  }
+  .card-back{
+    background:linear-gradient(135deg,#ff2a4b,#a80019);
+    border:1px solid rgba(255,190,205,.5);
+    box-shadow:0 4px 16px rgba(255,20,60,.45),inset 0 1px 0 rgba(255,255,255,.3);
+    color:#ffd6e0;font-size:26px;
+  }
+  .card-front{
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,160,180,.6);
+    box-shadow:inset 0 0 18px rgba(255,30,66,.35),0 0 16px rgba(255,30,66,.3);
+    transform:rotateY(180deg);
+  }
+  .card.matched .card-front{
+    background:rgba(255,40,80,.28);
+    box-shadow:0 0 22px rgba(255,30,66,.85),inset 0 0 18px rgba(255,200,215,.4);
+    animation:matchPop .4s ease;
+  }
+  @keyframes matchPop{
+    0%{transform:rotateY(180deg) scale(1)}
+    50%{transform:rotateY(180deg) scale(1.14)}
+    100%{transform:rotateY(180deg) scale(1)}
+  }
+  .card.wrong .card-inner{animation:shake .35s}
 </style>
 </head>
 <body>
 <canvas id="snow"></canvas>
 <canvas id="fx"></canvas>
 
+<button id="muteBtn" title="Музыка">🎵</button>
+
 <!-- Интро -->
 <div class="screen active" id="s-intro">
   <div class="emoji">🎄</div>
   <h1>С наступающим Новым годом, Моя Любимая Кошечка!</h1>
-  <p>Для тебя есть маленькое приключение. Готова?</p>
-  <button onclick="go('s-hint1')">Начать ✨</button>
+  <p>Для тебя есть большое приключение с 5 подарками, загадками и играми. Готова?</p>
+  <button onclick="startQuest()">Начать ✨</button>
 </div>
 
-<!-- Подсказка 1 -->
-<div class="screen" id="s-hint1">
-  <div class="emoji">🔍</div>
-  <h2>Подсказка №1</h2>
-  <p id="hint1-text"></p>
-  <button onclick="go('s-riddle')">Нашла! ➡️</button>
+<!-- Универсальный экран подсказки -->
+<div class="screen" id="s-hint">
+  <div class="emoji" id="hint-emoji">🔍</div>
+  <h2 id="hint-title">Подсказка №1</h2>
+  <p id="hint-text"></p>
+  <button id="hint-btn">Нашла! ➡️</button>
 </div>
 
-<!-- Загадка -->
+<!-- Экран загадки -->
 <div class="screen" id="s-riddle">
   <div class="emoji">🧩</div>
-  <h2>Загадка</h2>
+  <h2 id="riddle-title">Загадка</h2>
   <p id="riddle-text"></p>
   <input id="riddle-input" placeholder="Твой ответ..." autocomplete="off">
   <div class="msg" id="riddle-msg"></div>
   <button onclick="checkRiddle()">Проверить</button>
 </div>
 
-<!-- Мини-игра -->
-<div class="screen" id="s-game">
+<!-- Мини-игра 1: Снежинки -->
+<div class="screen" id="s-game1">
   <h2>Собери снежинки ❄️</h2>
   <div class="hud">
     <div>Поймано: <span id="score">0</span>/<span id="target">10</span></div>
@@ -183,12 +245,16 @@
   <button id="game-btn">Играть</button>
 </div>
 
-<!-- Подсказка 2 -->
-<div class="screen" id="s-hint2">
-  <div class="emoji">🎁</div>
-  <h2>Подсказка №2</h2>
-  <p id="hint2-text"></p>
-  <button onclick="go('s-final')">Нашла! ➡️</button>
+<!-- Мини-игра 2: Найди пары -->
+<div class="screen" id="s-game2">
+  <h2>Найди все пары 🃏</h2>
+  <div class="hud">
+    <div>Найдено пар: <span id="pairs-found">0</span>/<span id="pairs-total">6</span></div>
+  </div>
+  <div class="mem-area">
+    <div class="mem-grid" id="mem-grid"></div>
+  </div>
+  <button id="mem-btn">Начать игру</button>
 </div>
 
 <!-- Финал -->
@@ -202,28 +268,149 @@
 <script>
 /* ================== МЕНЯЙ ЗДЕСЬ ================== */
 const CONFIG = {
-  hint1: "Кажется, твой первый подарок связан со звёздами) Может он так же высоко? ",
-  riddle: {
-    text: "Не огонь, а жжётся, не пчела, а кусается. Что это?",
-    answers: ["мороз", "холод"],
-    success: "Верно! ❄️",
-    fail: "Не совсем... попробуй ещё 😉"
-  },
-  hint2: "Второй подарок спрятан рядом с символом Нового Года!",
-  final: "С наступающим Новым годом, Любимая! Я тебя очень люблю ❤️"
+  hints: [
+    "Подарок №1. Кажется, твой первый подарок связан со звёздами) Может он так же высоко?",
+    "Подарок №2. Второй подарок спрятан рядом с символом Нового Года!",
+    "Подарок №3. Третий подарок ждёт там, где пришлось в морозы греть воду. Загляни в ванную!",
+    "Подарок №4. Четвёртый подарок ждёт тебя рядом с разными ароматами!",
+    "Подарок №5. И последний подарок ждёт там, где ты не обойдёшься без ногтегрызки или ножниц))))! 💄✨"
+  ],
+  riddles: [
+    {
+      text: "В какой день отмечали Новый год при Петре I?",
+      answers: ["01.09", "Люблю"],
+      success: "Верно! ❄️",
+      fail: "Не совсем... попробуй ещё 😉"
+    },
+    {
+      text: "Сколько надо букетов, чтобы украсить новогоднюю ёлку)",
+      answers: ["15", "Люблю"],
+      success: "Точно!",
+      fail: "Почти! Посчитай ещё раз 😊"
+    }
+  ],
+  final: "С наступающим Новым годом, Любимая! Все 5 подарков твои. Я тебя очень люблю ❤️"
 };
 /* ================================================= */
 
 const GAME_TARGET = 10, GAME_TIME = 20;
+const HINT_EMOJIS = ['🔍','🎁','⭐','🎀','💌'];
+const MEM_ICONS = ['🎁','🎄','❄️','🔔','⭐','❤️'];
+const MEM_PAIRS = MEM_ICONS.length;
 
-/* ---------- Звуки (Web Audio, без файлов) ---------- */
+/* ---------- АУДИО + ФОНОВАЯ МУЗЫКА ---------- */
 let audioCtx = null;
+let musicGain = null;
+let musicOn = true;
+let musicLoopTimer = null;
+const MUSIC_VOL = 0.13;
+const BEAT = 0.42; // длительность четверти в секундах
+
+const NOTE_FREQ = {
+  'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,
+  'G4':392.00,'A4':440.00,'B4':493.88,'C5':523.25
+};
+
+// Jingle Bells (C major). [нота, длительность в долях] ; null = пауза
+const MELODY = [
+  ['E4',1],['E4',1],['E4',2],
+  ['E4',1],['E4',1],['E4',2],
+  ['E4',1],['G4',1],['C4',1.5],['D4',0.5],['E4',2],
+  ['F4',1],['F4',1],['F4',1],['F4',1],
+  ['F4',1],['E4',1],['E4',1],['E4',1],
+  ['E4',1],['D4',1],['D4',1],['E4',1],
+  ['D4',2],['G4',2],
+  ['E4',1],['E4',1],['E4',2],
+  ['E4',1],['E4',1],['E4',2],
+  ['E4',1],['G4',1],['C4',1.5],['D4',0.5],['E4',2],
+  ['F4',1],['F4',1],['F4',1],['F4',1],
+  ['F4',1],['E4',1],['E4',1],['E4',1],
+  ['G4',1],['G4',1],['F4',1],['D4',1],
+  ['C4',3],[null,1]
+];
+
 function initAudio(){
   if(!audioCtx){
     try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
   }
   if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if(audioCtx && !musicGain){
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = musicOn ? MUSIC_VOL : 0;
+    musicGain.connect(audioCtx.destination);
+  }
 }
+
+function playNote(freq, when, dur, vol=0.15, type='triangle'){
+  if(!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(vol, when + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(when); o.stop(when + dur + 0.05);
+}
+
+function playMusicNote(freq, when, dur){
+  if(!audioCtx || !musicGain) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(0.85, when + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(musicGain);
+  o.start(when); o.stop(when + dur + 0.05);
+}
+
+function scheduleMelodyOnce(){
+  if(!audioCtx || !musicGain) return;
+  const t0 = audioCtx.currentTime + 0.08;
+  let t = t0;
+  let totalBeats = 0;
+  for(const [note, beats] of MELODY){
+    if(note){
+      const freq = NOTE_FREQ[note];
+      if(freq){
+        const dur = beats * BEAT * 0.85;
+        playMusicNote(freq, t, dur);
+      }
+    }
+    t += beats * BEAT;
+    totalBeats += beats;
+  }
+  const totalMs = totalBeats * BEAT * 1000;
+  musicLoopTimer = setTimeout(()=>{
+    if(audioCtx && musicOn) scheduleMelodyOnce();
+  }, totalMs - 60);
+}
+
+function startMusic(){
+  if(musicLoopTimer){ clearTimeout(musicLoopTimer); musicLoopTimer = null; }
+  if(audioCtx && musicOn) scheduleMelodyOnce();
+}
+
+function toggleMusic(){
+  initAudio();
+  if(!musicGain) return;
+  musicOn = !musicOn;
+  musicGain.gain.value = musicOn ? MUSIC_VOL : 0;
+  const btn = document.getElementById('muteBtn');
+  btn.textContent = musicOn ? '🎵' : '🔇';
+  if(musicOn && !musicLoopTimer){
+    scheduleMelodyOnce();
+  }
+}
+document.getElementById('muteBtn').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  toggleMusic();
+});
+
+/* ---------- Звуковые эффекты ---------- */
 function beep(freq, dur=0.12, type='sine', vol=0.18, slideTo=null, delay=0){
   if(!audioCtx) return;
   const t0 = audioCtx.currentTime + delay;
@@ -242,38 +429,72 @@ const SFX = {
   click(){ beep(520,.09,'triangle',.16); },
   catch(){ beep(880,.08,'sine',.18,1200); },
   heart(){ beep(660,.08,'sine',.18); beep(990,.12,'sine',.18,1320,.08); },
+  flip(){ beep(440,.07,'triangle',.14,560); },
   success(){ beep(523,.12,'sine',.2); beep(659,.12,'sine',.2,null,.11); beep(784,.22,'sine',.22,null,.22); },
   fail(){ beep(190,.18,'sawtooth',.12,120); },
   win(){ [523,659,784,1047].forEach((f,i)=>beep(f,.22,'triangle',.2,null,i*.11)); }
 };
 function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 
-/* ---------- Переходы между экранами ---------- */
-function go(id){
+/* ---------- Управление экранами ---------- */
+function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  if(id==='s-hint1') document.getElementById('hint1-text').textContent = CONFIG.hint1;
-  if(id==='s-riddle') document.getElementById('riddle-text').textContent = CONFIG.riddle.text;
-  if(id==='s-hint2') document.getElementById('hint2-text').textContent = CONFIG.hint2;
-  if(id==='s-final') document.getElementById('final-text').textContent = CONFIG.final;
   SFX.click();
   burstAt(innerWidth/2, innerHeight/2, 14, ['✨','❤️','❄️']);
 }
 
-/* ---------- Загадка ---------- */
+let hintIndex = 0, riddleIndex = 0;
+
+function startQuest(){
+  initAudio();
+  startMusic();
+  hintIndex = 0;
+  goHint(0);
+}
+
+function goHint(i){
+  hintIndex = i;
+  document.getElementById('hint-emoji').textContent = HINT_EMOJIS[i] || '🎁';
+  document.getElementById('hint-title').textContent = `Подсказка №${i+1} (подарок ${i+1})`;
+  document.getElementById('hint-text').textContent = CONFIG.hints[i];
+  const btn = document.getElementById('hint-btn');
+  btn.onclick = () => { SFX.click(); afterHint(i); };
+  show('s-hint');
+}
+
+function afterHint(i){
+  if(i === 0) goRiddle(0);
+  else if(i === 1) goGame1();
+  else if(i === 2) goGame2();
+  else if(i === 3) goRiddle(1);
+  else goFinal();
+}
+
+function goRiddle(i){
+  riddleIndex = i;
+  const r = CONFIG.riddles[i];
+  document.getElementById('riddle-title').textContent = `Загадка №${i+1}`;
+  document.getElementById('riddle-text').textContent = r.text;
+  document.getElementById('riddle-input').value = '';
+  document.getElementById('riddle-msg').textContent = '';
+  show('s-riddle');
+}
+
 function checkRiddle(){
   const input = document.getElementById('riddle-input');
   const val = input.value.trim().toLowerCase();
   const msg = document.getElementById('riddle-msg');
-  const ok = CONFIG.riddle.answers.some(a => val === a || val.includes(a));
+  const r = CONFIG.riddles[riddleIndex];
+  const ok = r.answers.some(a => val === a || val.includes(a));
   if(ok){
-    msg.textContent = CONFIG.riddle.success;
+    msg.textContent = r.success;
     msg.style.color = '#ff9ebb';
     SFX.success(); vibrate(40);
     burstAt(innerWidth/2, innerHeight/2, 26, ['❤️','✨','❄️','💖']);
-    setTimeout(()=>go('s-game'), 900);
+    setTimeout(()=>goHint(riddleIndex === 0 ? 1 : 4), 900);
   } else {
-    msg.textContent = CONFIG.riddle.fail;
+    msg.textContent = r.fail;
     msg.style.color = '#ff4d6d';
     SFX.fail(); vibrate(90);
     input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
@@ -283,31 +504,41 @@ document.getElementById('riddle-input').addEventListener('keydown', e=>{
   if(e.key === 'Enter') checkRiddle();
 });
 
-/* ---------- Мини-игра ---------- */
+/* ===== МИНИ-ИГРА 1: Снежинки ===== */
 let game = { running:false, score:0, timeLeft:GAME_TIME, timer:null, spawner:null };
 document.getElementById('target').textContent = GAME_TARGET;
 
-function startGame(){
-  if(game.running) return;
-  initAudio();
-  game.running = true;
-  game.score = 0;
-  game.timeLeft = GAME_TIME;
+function goGame1(){ resetGame1UI(); show('s-game1'); }
+
+function resetGame1UI(){
+  game.running = false;
+  clearInterval(game.timer); clearInterval(game.spawner);
+  game.score = 0; game.timeLeft = GAME_TIME;
   document.getElementById('score').textContent = 0;
   document.getElementById('time').textContent = GAME_TIME;
   document.getElementById('game-area').innerHTML = '';
   const btn = document.getElementById('game-btn');
-  btn.disabled = true;
-  btn.textContent = 'Лови!';
-  btn.onclick = startGame;
+  btn.disabled = false; btn.textContent = 'Играть';
+  btn.onclick = startGame1;
+}
+
+function startGame1(){
+  if(game.running) return;
+  initAudio();
+  game.running = true;
+  game.score = 0; game.timeLeft = GAME_TIME;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('time').textContent = GAME_TIME;
+  document.getElementById('game-area').innerHTML = '';
+  const btn = document.getElementById('game-btn');
+  btn.disabled = true; btn.textContent = 'Лови!';
   SFX.click();
 
   game.timer = setInterval(()=>{
     game.timeLeft--;
     document.getElementById('time').textContent = game.timeLeft;
-    if(game.timeLeft <= 0) endGame();
+    if(game.timeLeft <= 0) endGame1();
   }, 1000);
-
   game.spawner = setInterval(spawnFlake, 500);
   spawnFlake();
 }
@@ -343,7 +574,7 @@ function spawnFlake(){
     if(isHeart){ SFX.heart(); vibrate(25); burstAt(ev.clientX || rect.left+x, ev.clientY || rect.top+60, 6, ['❤️','✨']); }
     else { SFX.catch(); vibrate(12); }
     f.remove();
-    if(game.score >= GAME_TARGET) endGame();
+    if(game.score >= GAME_TARGET) endGame1();
   };
   f.addEventListener('pointerdown', catchHandler);
   setTimeout(()=>f.remove(), dur*1000 + 500);
@@ -364,28 +595,130 @@ function ringAt(area, x, y){
   setTimeout(()=>r.remove(), 500);
 }
 
-function endGame(){
+function endGame1(){
   if(!game.running) return;
   game.running = false;
-  clearInterval(game.timer);
-  clearInterval(game.spawner);
+  clearInterval(game.timer); clearInterval(game.spawner);
   const btn = document.getElementById('game-btn');
   btn.disabled = false;
   const area = document.getElementById('game-area');
   if(game.score >= GAME_TARGET){
     SFX.win(); vibrate([30,50,60]);
     btn.textContent = 'Дальше ➡️';
-    btn.onclick = () => { SFX.click(); go('s-hint2'); };
+    btn.onclick = () => { SFX.click(); goHint(2); };
     area.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;filter:drop-shadow(0 0 18px #ff1e42)">🎉</div>';
     burstAt(innerWidth/2, innerHeight/2, 24, ['❤️','✨','❄️','🎉']);
   } else {
     SFX.fail(); vibrate(80);
     btn.textContent = 'Ещё раз';
-    btn.onclick = () => { btn.onclick = null; startGame(); };
+    btn.onclick = () => { startGame1(); };
     area.innerHTML = '';
   }
 }
-document.getElementById('game-btn').onclick = startGame;
+
+/* ===== МИНИ-ИГРА 2: Найди пары ===== */
+let mem = { active:false, first:null, lock:false, matched:0 };
+document.getElementById('pairs-total').textContent = MEM_PAIRS;
+
+function goGame2(){ resetGame2UI(); show('s-game2'); }
+
+function resetGame2UI(){
+  mem = { active:false, first:null, lock:false, matched:0 };
+  document.getElementById('pairs-found').textContent = 0;
+  const grid = document.getElementById('mem-grid');
+  grid.innerHTML = '';
+  for(let i=0;i<MEM_PAIRS*2;i++){
+    const c = createCard('', true);
+    grid.appendChild(c);
+  }
+  const btn = document.getElementById('mem-btn');
+  btn.disabled = false;
+  btn.textContent = 'Начать игру';
+  btn.onclick = startGame2;
+}
+
+function createCard(icon, dummy=false){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.icon = icon;
+  card.innerHTML = `
+    <div class="card-inner">
+      <div class="card-back">${dummy ? '✨' : '🎁'}</div>
+      <div class="card-front">${icon || '❓'}</div>
+    </div>`;
+  if(!dummy){
+    card.addEventListener('pointerdown', (e)=>{
+      e.stopPropagation();
+      onCardTap(card);
+    });
+  }
+  return card;
+}
+
+function startGame2(){
+  initAudio(); SFX.click();
+  mem = { active:true, first:null, lock:false, matched:0 };
+  document.getElementById('pairs-found').textContent = 0;
+  const grid = document.getElementById('mem-grid');
+  grid.innerHTML = '';
+  const deck = [...MEM_ICONS, ...MEM_ICONS].sort(()=>Math.random()-0.5);
+  deck.forEach((icon)=>{
+    const card = createCard(icon, false);
+    grid.appendChild(card);
+  });
+  const btn = document.getElementById('mem-btn');
+  btn.disabled = true;
+  btn.textContent = 'Ищи пары!';
+}
+
+function onCardTap(card){
+  if(!mem.active || mem.lock) return;
+  if(card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+  SFX.flip();
+  card.classList.add('flipped');
+  if(!mem.first){ mem.first = card; return; }
+
+  const second = card;
+  if(mem.first.dataset.icon === second.dataset.icon){
+    mem.first.classList.add('matched');
+    second.classList.add('matched');
+    mem.matched++;
+    document.getElementById('pairs-found').textContent = mem.matched;
+    SFX.heart(); vibrate(25);
+    const rect = second.getBoundingClientRect();
+    burstAt(rect.left + rect.width/2, rect.top + rect.height/2, 12, ['❤️','✨','❄️','🎉']);
+    mem.first = null;
+    if(mem.matched >= MEM_PAIRS){
+      mem.active = false;
+      SFX.win(); vibrate([30,50,60]);
+      const btn = document.getElementById('mem-btn');
+      btn.disabled = false;
+      btn.textContent = 'Дальше ➡️';
+      btn.onclick = () => { SFX.click(); goHint(3); };
+      burstAt(innerWidth/2, innerHeight/2, 28, ['❤️','✨','🎉','🎁']);
+    }
+  } else {
+    SFX.fail(); vibrate(40);
+    mem.lock = true;
+    mem.first.classList.add('wrong');
+    second.classList.add('wrong');
+    const f = mem.first;
+    setTimeout(()=>{
+      f.classList.remove('flipped','wrong');
+      second.classList.remove('flipped','wrong');
+      mem.first = null;
+      mem.lock = false;
+    }, 720);
+  }
+}
+
+/* ---------- Финал ---------- */
+function goFinal(){
+  document.getElementById('final-text').textContent = CONFIG.final;
+  show('s-final');
+  celebrate();
+}
 
 /* ---------- Снег + алые искры + падающие звёзды ---------- */
 const snowCv = document.getElementById('snow');
@@ -393,7 +726,7 @@ const sctx = snowCv.getContext('2d');
 const fxCv = document.getElementById('fx');
 const fctx = fxCv.getContext('2d');
 
-let snow = [], embers = [], stars = [], burstParticles = [], shooting = null, nextShooting = 2500;
+let snow = [], embers = [], burstParticles = [], shooting = null, nextShooting = 2500;
 
 function resize(){
   snowCv.width = fxCv.width = innerWidth;
@@ -428,7 +761,7 @@ function burstAt(x, y, count=12, icons=['✨','❤️','❄️']){
 }
 document.addEventListener('pointerdown', (e)=>{
   initAudio();
-  if(e.target && e.target.closest('button, input, .flake')) return;
+  if(e.target && e.target.closest('button, input, .flake, .card')) return;
   burstAt(e.clientX, e.clientY, 8, ['✨','❄️','❤️']);
 }, {passive:true});
 
@@ -437,7 +770,6 @@ function loop(now){
   const dt = Math.min(50, now - lastT) / 1000;
   lastT = now;
 
-  // Снег
   sctx.clearRect(0,0,snowCv.width,snowCv.height);
   sctx.fillStyle = 'rgba(255,235,240,.75)';
   for(const f of snow){
@@ -446,7 +778,6 @@ function loop(now){
     if(f.y > snowCv.height + 5){ f.y = -5; f.x = Math.random()*snowCv.width; }
   }
 
-  // Искры/боке и частицы взрыва
   fctx.clearRect(0,0,fxCv.width,fxCv.height);
 
   for(const e of embers){
@@ -461,7 +792,6 @@ function loop(now){
     fctx.beginPath(); fctx.arc(e.x,e.y,e.r*4,0,Math.PI*2); fctx.fill();
   }
 
-  // Падающая звезда
   nextShooting -= dt * 1000;
   if(!shooting && nextShooting <= 0){
     shooting = {
@@ -488,7 +818,6 @@ function loop(now){
     if(shooting.life <= 0 || shooting.x > fxCv.width+80 || shooting.y > fxCv.height+80) shooting = null;
   }
 
-  // Взрывные частицы
   for(let i=burstParticles.length-1;i>=0;i--){
     const p = burstParticles[i];
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -512,7 +841,6 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* ---------- Финальный салют ---------- */
-let fireworkTimer = null;
 function celebrate(){
   SFX.win(); vibrate([40,60,40,60]);
   const heart = document.getElementById('final-heart');
@@ -521,7 +849,6 @@ function celebrate(){
     heart.style.transform = 'scale(1.45)';
     setTimeout(()=>heart.style.transform='scale(1)', 380);
   }
-  // Несколько волн салюта
   const colors = ['❤️','💖','✨','🎁','❄️','⭐','🎉','💝'];
   for(let wave=0; wave<4; wave++){
     setTimeout(()=>{
@@ -533,8 +860,6 @@ function celebrate(){
       if(wave < 3) beep(600 + wave*140, .16, 'triangle', .16, 900 + wave*140);
     }, wave * 320);
   }
-
-  // Дополнительные падающие сердечки/звёзды поверх всего
   for(let i=0;i<36;i++){
     const c = document.createElement('div');
     c.textContent = colors[Math.floor(Math.random()*colors.length)];
