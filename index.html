@@ -456,7 +456,7 @@ function startQuest(){
 function goHint(i){
   hintIndex = i;
   document.getElementById('hint-emoji').textContent = HINT_EMOJIS[i] || '🎁';
-  document.getElementById('hint-title').textContent = `Подсказка №${i+1} (подарок ${i+1})`;
+  document.getElementById('hint-title').textContent = `Подсказка №${i+1};
   document.getElementById('hint-text').textContent = CONFIG.hints[i];
   const btn = document.getElementById('hint-btn');
   btn.onclick = () => { SFX.click(); afterHint(i); };
